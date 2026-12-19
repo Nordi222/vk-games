@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Цветная сортировка</title><meta name="claude:search" content="Казуальная головоломка-сортировка: переливай цветные шарики между пробирками, пока в каждой не останется один цвет. Есть подсказки решателя, отмена ходов, запасные пробирки и загадочные уровни со скрытыми шариками. Похожа на ball sort и water sort."><style>:root{--ink:#1f2a44;--muted:#6b7794;--card:#fff;--accent:#4f7cff;--accent2:#ff7a59;--ok:#22c08a;--bad:#ff4d5e}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:linear-gradient(160deg,#eaf3ff 0%,#fdf3e7 100%);
+ font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:var(--ink);
+ -webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none;touch-action:manipulation}
+#app{position:fixed;left:0;right:0;top:0;bottom:0;display:flex;flex-direction:column;max-width:520px;margin:0 auto;
+ padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#app.banner{padding-bottom:56px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:10px 12px 4px}
+header{gap:6px}
+#btnMode{width:auto;padding:0 12px;font-size:15px;font-weight:800;white-space:nowrap}
+header .title{flex:1;min-width:0;text-align:center;font-weight:800;font-size:18px;line-height:1.1}
+header .title small{display:block;font-weight:600;font-size:12px;color:var(--muted);margin-top:2px;min-height:14px}
+.ibtn{width:42px;height:42px;border-radius:14px;border:0;background:var(--card);box-shadow:0 2px 0 rgba(31,42,68,.12),0 6px 14px rgba(31,42,68,.08);
+ font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);padding:0}
+.ibtn:active{transform:translateY(1px)}
+#tip{min-height:22px;text-align:center;font-size:13px;color:var(--muted);padding:0 16px;font-weight:600}
+#stage{flex:1;position:relative;min-height:0}
+#stage canvas{position:absolute;left:0;top:0;width:100%;height:100%;touch-action:none}
+footer#tools{display:flex;justify-content:center;gap:10px;padding:8px 10px 14px}
+.tool{position:relative;flex:1;max-width:120px;border:0;border-radius:16px;background:var(--card);padding:8px 4px 6px;cursor:pointer;
+ box-shadow:0 3px 0 rgba(31,42,68,.14),0 8px 16px rgba(31,42,68,.08);display:flex;flex-direction:column;align-items:center;gap:2px;color:var(--ink);font-family:inherit}
+.tool:active{transform:translateY(2px);box-shadow:0 1px 0 rgba(31,42,68,.14)}
+.tool .ic{font-size:22px;line-height:1}.tool .lb{font-size:11px;font-weight:700;color:var(--muted)}
+.tool .bd{position:absolute;top:-6px;right:-4px;min-width:20px;height:20px;border-radius:10px;background:var(--accent2);color:#fff;font-size:12px;font-weight:800;
+ display:flex;align-items:center;justify-content:center;padding:0 5px;box-shadow:0 2px 6px rgba(0,0,0,.2)}
+.tool .bd.plus{background:var(--ok)}
+.tool[disabled]{opacity:.5}
+#modalRoot{position:fixed;left:0;top:0;right:0;bottom:0;z-index:50;display:none;align-items:center;justify-content:center;background:rgba(20,28,50,.45);padding:16px}
+#modalRoot.show{display:flex}
+.modal{background:#fff;border-radius:24px;max-width:380px;width:100%;padding:20px 18px 16px;box-shadow:0 20px 60px rgba(0,0,0,.35);text-align:center;
+ animation:pop .22s ease-out;max-height:92vh;overflow:auto}
+@keyframes pop{from{transform:scale(.88);opacity:0}to{transform:none;opacity:1}}
+.modal h2{margin:0 0 6px;font-size:22px}
+.modal p{margin:6px 0 12px;color:var(--muted);font-size:14px;line-height:1.35}
+.btn{display:block;width:100%;border:0;border-radius:16px;padding:13px 14px;margin:8px 0 0;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit;
+ background:var(--accent);color:#fff;box-shadow:0 4px 0 #2f55c9}
+.btn:active{transform:translateY(2px);box-shadow:0 2px 0 #2f55c9}
+.btn.alt{background:var(--ok);box-shadow:0 4px 0 #14966b}
+.btn.ghost{background:#eef1f8;color:var(--ink);box-shadow:0 4px 0 #d3d9e8}
+.btn.warn{background:var(--accent2);box-shadow:0 4px 0 #d85a3a}
+.btn small{display:block;font-weight:600;opacity:.85;font-size:12px;margin-top:1px}
+.btn[disabled]{opacity:.5;pointer-events:none}
+.shop-item{display:flex;align-items:center;gap:10px;text-align:left;background:#f5f7fc;border-radius:16px;padding:10px 12px;margin:8px 0}
+.shop-item .t{flex:1;font-weight:800;font-size:15px}.shop-item .t small{display:block;font-weight:600;color:var(--muted);font-size:12px}
+.shop-item .b{border:0;border-radius:12px;background:var(--accent);color:#fff;font-weight:800;padding:9px 12px;font-size:14px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.shop-item .b.done{background:#c9d1e6}
+.days{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin:10px 0}
+.day{border-radius:10px;background:#f1f4fb;padding:6px 0;font-size:11px;font-weight:700;color:var(--muted)}
+.day b{display:block;font-size:15px;color:var(--ink)}
+.day.cur{background:var(--accent);color:#fff}.day.cur b{color:#fff}.day.past{opacity:.45}
+.stars{font-size:38px;letter-spacing:4px;margin:2px 0 6px}
+.stars .off{opacity:.25;filter:grayscale(1)}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%) translateY(20px);background:rgba(31,42,68,.92);color:#fff;padding:10px 16px;border-radius:14px;
+ font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:all .25s;z-index:80;max-width:86vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.ad{font-size:46px;margin:6px 0}
+.bar{height:8px;border-radius:4px;background:#e5e9f4;overflow:hidden;margin:10px 0}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .1s linear}
+
+#stage{display:flex;align-items:center;justify-content:center;overflow:hidden}
+#board{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;width:100%;height:100%;padding:8px 12px;gap:var(--gy) var(--gx)}
+.tube{position:relative;width:var(--tw);height:var(--th);border:3px solid #aab6d3;border-top:0;border-radius:0 0 calc(var(--tw)/2) calc(var(--tw)/2);
+ background:linear-gradient(90deg,rgba(255,255,255,.75),rgba(255,255,255,.35));display:flex;flex-direction:column-reverse;align-items:center;
+ padding:6px 0 6px;gap:4px;cursor:pointer;box-shadow:0 6px 12px rgba(31,42,68,.08)}
+.tube::before{content:"";position:absolute;left:-5px;right:-5px;top:-3px;height:5px;border-radius:3px;background:#aab6d3}
+.tube.sel{border-color:#4f7cff}.tube.sel::before{background:#4f7cff}
+.tube.done{border-color:#22c08a;background:linear-gradient(90deg,rgba(34,192,138,.2),rgba(255,255,255,.4))}.tube.done::before{background:#22c08a}
+.tube.hintTo{animation:hintTo .6s ease-in-out infinite alternate}
+@keyframes hintTo{from{box-shadow:0 0 0 0 rgba(255,210,63,.0)}to{box-shadow:0 0 0 6px rgba(255,210,63,.85)}}
+.tube.shake{animation:shake .25s}
+@keyframes shake{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.ball{flex:none;width:var(--bs);height:var(--bs);border-radius:50%;display:flex;align-items:center;justify-content:center;
+ background:radial-gradient(circle at 33% 28%,rgba(255,255,255,.9) 0,rgba(255,255,255,0) 22%),radial-gradient(circle at 50% 50%,var(--c) 40%,var(--c2) 100%);
+ box-shadow:inset 0 -3px 5px rgba(0,0,0,.18),0 1px 2px rgba(0,0,0,.2);font-size:calc(var(--bs)*.46);color:rgba(255,255,255,.62);font-weight:800;transition:transform .12s}
+.ball.hid{background:radial-gradient(circle at 50% 40%,#b3bdd6 30%,#8794b6 100%);color:#fff}
+.tube.sel .ball.run{transform:translateY(calc(var(--bs)*-.55))}
+.ball.fly{position:fixed;z-index:60;margin:0;pointer-events:none;transition:none}
+</style></head><body>
+<div id="app">
+<header><button class="ibtn" id="btnShop" aria-label="Магазин">🛒</button><div class="title"><span id="lvl"></span><small id="hud"></small></div><button class="ibtn" id="btnMode" style="display:none" aria-label="Режим"></button><button class="ibtn" id="btnSound" aria-label="Звук">🔊</button></header>
+<div id="tip"></div><main id="stage"></main><footer id="tools"></footer>
+</div><div id="modalRoot"></div><div id="toast"></div>
+<script>(()=>{"use strict";let e;var t={};let n="u">typeof window,o=!!(n&&window.AndroidBridge),r=!!(n&&window.webkit?.messageHandlers?.VKWebAppClose),i=!!(n&&window.ReactNativeWebView&&"function"==typeof window.ReactNativeWebView.postMessage),a=n&&!o&&!r,d=a&&/(^\?|&)vk_platform=mobile_web(&|$)/.test(location.search),l=a?"message":"VKWebAppEvent",p=["VKWebAppInit","VKWebAppGetCommunityAuthToken","VKWebAppAddToCommunity","VKWebAppAddToHomeScreenInfo","VKWebAppClose","VKWebAppCopyText","VKWebAppCreateHash","VKWebAppGetUserInfo","VKWebAppSetLocation","VKWebAppSendToClient","VKWebAppGetClientVersion","VKWebAppGetPhoneNumber","VKWebAppGetEmail","VKWebAppGetGroupInfo","VKWebAppGetGeodata","VKWebAppGetCommunityToken","VKWebAppGetConfig","VKWebAppGetLaunchParams","VKWebAppSetTitle","VKWebAppGetAuthToken","VKWebAppCallAPIMethod","VKWebAppJoinGroup","VKWebAppLeaveGroup","VKWebAppAllowMessagesFromGroup","VKWebAppDenyNotifications","VKWebAppAllowNotifications","VKWebAppOpenPayForm","VKWebAppOpenApp","VKWebAppShare","VKWebAppShowWallPostBox","VKWebAppScroll","VKWebAppShowOrderBox","VKWebAppShowLeaderBoardBox","VKWebAppShowInviteBox","VKWebAppShowRequestBox","VKWebAppAddToFavorites","VKWebAppShowStoryBox","VKWebAppStorageGet","VKWebAppStorageGetKeys","VKWebAppStorageSet","VKWebAppFlashGetInfo","VKWebAppSubscribeStoryApp","VKWebAppOpenWallPost","VKWebAppCheckAllowedScopes","VKWebAppCheckBannerAd","VKWebAppHideBannerAd","VKWebAppShowBannerAd","VKWebAppCheckNativeAds","VKWebAppShowNativeAds","VKWebAppRetargetingPixel","VKWebAppConversionHit","VKWebAppShowSubscriptionBox","VKWebAppCheckSurvey","VKWebAppShowSurvey","VKWebAppScrollTop","VKWebAppScrollTopStart","VKWebAppScrollTopStop","VKWebAppShowSlidesSheet","VKWebAppTranslate","VKWebAppRecommend","VKWebAppAddToProfile","VKWebAppGetFriends",...a&&!d?["VKWebAppResizeWindow","VKWebAppAddToMenu","VKWebAppShowInstallPushBox","VKWebAppShowCommunityWidgetPreviewBox","VKWebAppCallStart","VKWebAppCallJoin","VKWebAppCallGetStatus"]:["VKWebAppShowImages"]],s=n?window.AndroidBridge:void 0,c=r?window.webkit.messageHandlers:void 0,u=a?parent:void 0;function m(e){return"u">typeof navigator&&navigator.clipboard?.writeText?navigator.clipboard.writeText(e).catch(()=>f(e)):Promise.resolve(f(e))}function f(e){if("u"<typeof document)return;let t=document.createElement("textarea");t.value=e,t.style.position="fixed",t.style.top="0",t.style.left="0",t.style.opacity="0",document.body.appendChild(t),t.focus(),t.select();try{document.execCommand("copy")}catch{}t.remove()}let b="vk-bridge-log",x=`${b}-style`;function h(e){let t=new Date(e),n=e=>String(e).padStart(2,"0");return`${n(t.getHours())}:${n(t.getMinutes())}:${n(t.getSeconds())}.${String(t.getMilliseconds()).padStart(3,"0")}`}function g(e){return e.method.startsWith("VKWebApp")}function y(e,t){if(e.method.toLowerCase().includes(t))return!0;try{return JSON.stringify(e.data).toLowerCase().includes(t)}catch{return!1}}function w(e,t){let n=t.threshold??0,o=-1,r=0,i=0,a=!1;e.addEventListener("pointerdown",n=>{n.isPrimary&&t.onStart?.(n)!==!1&&(o=n.pointerId,r=n.clientX,i=n.clientY,a=!1,e.setPointerCapture(n.pointerId),n.preventDefault())}),e.addEventListener("pointermove",e=>{if(e.pointerId===o){if(!a){if(Math.abs(e.clientX-r)<n&&Math.abs(e.clientY-i)<n)return;a=!0}t.onMove(e,e.clientX-r,e.clientY-i)}});let d=e=>{if(e.pointerId!==o)return;o=-1;let n=a;a=!1,t.onEnd?.(n)};e.addEventListener("pointerup",d),e.addEventListener("pointercancel",d)}let v=`${b}-exec-methods`,S=function(t){var n,d;let m,f,b,x,h,g=[],y=Math.random().toString(36).substring(2,5);function w(e){g.push(e)}function v(e){return o?!!(s&&"function"==typeof s[e]):r?!!(c?.[e]&&"function"==typeof c[e].postMessage):!!a&&p.includes(e)}function S(){return r||o}function A(){return a&&window.parent!==window}function $(){return S()||A()}function W(e){if(r||o)return[...g].map(t=>t.call(null,e));let t=e?.data;if(!a||!t)return;if(i&&"string"==typeof t)try{t=JSON.parse(t)}catch{}let{type:n,data:d,frameId:l}=t;if(n){if("VKWebAppSettings"===n){m=l;return}[...g].map(e=>e({detail:{type:n,data:d}}))}}i&&/(android)/i.test(navigator.userAgent)?document.addEventListener(l,W):"u">typeof window&&"addEventListener"in window&&window.addEventListener(l,W);let V=(n=function(e,n){s?.[e]?s[e](JSON.stringify(n)):c?.[e]&&"function"==typeof c[e].postMessage?c[e].postMessage?.(n):i?window.ReactNativeWebView.postMessage(JSON.stringify({handler:e,params:n})):u&&"function"==typeof u.postMessage&&u.postMessage({handler:e,params:n,type:"vk-connect",webFrameId:m,connectVersion:t},"*")},d=(e,t)=>{f?.(e,t)},b={current:0,next(){return++this.current}},x={},h={add(e,t){let n=null!=t?t:`${b.next()}_${y}`;return x[n]=e,n},resolve(e,t,n){let o=x[e];o&&(n(t)?o.resolve(t):o.reject(t),x[e]=null)}},w(e=>{if(e.detail?.data&&"object"==typeof e.detail.data&&"request_id"in e.detail.data){let{request_id:t,...n}=e.detail.data;t&&h.resolve(t,n,e=>!("error_type"in e))}}),function(e,t={}){return new Promise((o,r)=>{let i=h.add({resolve:o,reject:r},t.request_id),a={...t,request_id:i};d?.(e,a),n(e,a)})});async function K(t){if(o||r)return v(t);if(e)return e.has(t);try{let t=await V("SetSupportedHandlers");e=new Set(t.supportedHandlers)}catch(t){e=new Set(["VKWebAppInit"])}return e.has(t)}return w(t=>{t.detail&&"SetSupportedHandlers"===t.detail.type&&(e=new Set(t.detail.data.supportedHandlers))}),{send:V,sendPromise:V,subscribe:w,unsubscribe:function(e){let t=g.indexOf(e);t>-1&&g.splice(t,1)},supports:function(e){return console.warn("bridge.supports method is deprecated. Use bridge.supportsAsync instead."),v(e)},supportsAsync:K,isWebView:S,isIframe:A,isEmbedded:$,isStandalone:function(){return!$()},__setOnSend(e){f=e}}}("3.1.0");!function(e){let t,n,o;if(!function(){try{if("u">typeof localStorage&&"1"===localStorage.getItem("vk-bridge-log"))return!0;if("u">typeof location){let e=new URLSearchParams(location.hash.replace(/^#/,""));if("1"===e.get("vk_log"))return!0;let t=new URLSearchParams(location.search);if("1"===t.get("vk_log"))return!0}}catch{}return!1}()||"u"<typeof window)return;let r=(t=[],n=(e,n)=>{t.push({id:0,dir:"out",method:String(e??""),data:n,ts:Date.now(),requestId:n?.request_id})},o=e=>{let n=e?.detail?.data;t.push({id:0,dir:"in",method:String(e?.detail?.type??""),data:n,ts:Date.now(),requestId:function(e){if(e&&"object"==typeof e&&"request_id"in e){let t=e.request_id;return null!=t?t:void 0}}(n)})},e.__setOnSend?.(n),e.subscribe(o),{pending:t,incomingListener:o,onSend:n});!function(e,t){e.__setOnSend?.(void 0),e.unsubscribe?.(t.incomingListener);let n=function(e={}){let t=e.maxSize??500,n=[],o=0,r=new Set;function i(){for(let e of r)try{e()}catch{}}return{maxSize:t,push(e){let r={id:((o+=1)>0x7fffffff&&(o=1),o),...e};n.push(r),n.length>t&&n.splice(0,n.length-t),i()},all:()=>n.slice(),filter(e){let t=e.trim().toLowerCase();return t?n.filter(e=>{if(e.method.toLowerCase().includes(t))return!0;try{return JSON.stringify(e.data).toLowerCase().includes(t)}catch{return!1}}):n.slice()},clear(){n.length=0,i()},getById:e=>n.find(t=>t.id===e)??null,serialize(e){try{return JSON.stringify(e,null,2)}catch{return JSON.stringify(e.map(e=>({...e,data:"[unserializable]"})),null,2)}},onChange:e=>(r.add(e),()=>r.delete(e))}}({maxSize:500});for(let e of t.pending)n.push({dir:e.dir,method:e.method,data:e.data,ts:e.ts,requestId:e.requestId});e.__setOnSend?.((e,t)=>{n.push({dir:"out",method:String(e??""),data:t,ts:Date.now(),requestId:t?.request_id})}),e.subscribe(e=>{let t=e?.detail?.data;n.push({dir:"in",method:String(e?.detail?.type??""),data:t,ts:Date.now(),requestId:function(e){if(e&&"object"==typeof e&&"request_id"in e){let t=e.request_id;return null!=t?t:void 0}}(t)})});let o=null;try{o=function(e,t){let n,o;if("u"<typeof document)return{show(){},hide(){}};!function(){if("u"<typeof document||document.getElementById(x))return;let e=document.createElement("style");e.id=x,e.textContent=`
+.${b}-root{all:initial;position:fixed;z-index:2147483647;right:12px;bottom:12px;
+  width:360px;max-width:calc(100vw - 24px);height:320px;max-height:calc(100vh - 24px);
+  display:flex;flex-direction:column;font:12px/1.4 -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;
+  color:#e8e8e8;background:#1e1e1e;border:1px solid #3a3a3a;border-radius:8px;
+  box-shadow:0 8px 24px rgba(0,0,0,.4);box-sizing:border-box}
+.${b}-root *{all:revert;box-sizing:border-box}
+.${b}-head{display:flex;align-items:center;gap:6px;padding:6px 8px;cursor:move;touch-action:none;
+  background:#252526;border-bottom:1px solid #3a3a3a;border-radius:8px 8px 0 0;user-select:none}
+.${b}-title{font-weight:600;font-size:12px;flex:0 0 auto}
+.${b}-count{font-size:10px;color:#9aa;background:#333;padding:1px 5px;border-radius:8px;flex:0 0 auto}
+.${b}-filter{flex:1 1 auto;min-width:40px;font-size:11px;padding:2px 6px;border:1px solid #444;
+  border-radius:4px;background:#1e1e1e;color:#e8e8e8}
+.${b}-btn{font-size:11px;padding:2px 6px;border:1px solid #444;border-radius:4px;background:#2d2d2d;
+  color:#ddd;cursor:pointer;flex:0 0 auto}
+.${b}-btn:hover{background:#3a3a3a}
+.${b}-exec{display:flex;flex-direction:column;gap:6px;padding:6px 8px;
+  background:#252526;border-bottom:1px solid #3a3a3a}
+.${b}-exec-method{font-size:11px;padding:2px 6px;border:1px solid #444;border-radius:4px;
+  background:#1e1e1e;color:#e8e8e8}
+.${b}-exec-params{font:11px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;
+  padding:4px 6px;border:1px solid #444;border-radius:4px;background:#1e1e1e;color:#e8e8e8;
+  resize:vertical;min-height:56px}
+.${b}-exec-row{display:flex;align-items:center;gap:6px}
+.${b}-exec-error{font-size:10px;color:#f48771;flex:1 1 auto;min-width:0;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.${b}-list{flex:1 1 auto;overflow-y:auto;padding:4px 0}
+.${b}-row{display:flex;align-items:flex-start;gap:6px;padding:3px 8px;border-bottom:1px solid #2a2a2a}
+.${b}-row:hover{background:#262626}
+.${b}-dir{flex:0 0 auto;font-weight:700;width:12px;text-align:center}
+.${b}-dir-out{color:#4ec9b0}
+.${b}-dir-in{color:#569cd6}
+.${b}-body{flex:1 1 auto;min-width:0;cursor:pointer}
+.${b}-method{font-weight:600;color:#dcdcaa;word-break:break-all}
+.${b}-meta{color:#888;font-size:10px}
+.${b}-data{color:#ccc;font-size:11px;white-space:pre-wrap;word-break:break-word;margin-top:2px;
+  max-height:240px;overflow:auto}
+.${b}-copy{flex:0 0 auto;font-size:10px}
+.${b}-empty{padding:16px;text-align:center;color:#777}
+.${b}-group-children{margin-left:18px;border-left:1px solid #333;padding-left:4px}
+.${b}-child-row{display:flex;align-items:flex-start;gap:6px;padding:2px 4px}
+.${b}-group-count{font-size:10px;color:#9aa;background:#333;padding:1px 5px;border-radius:8px;flex:0 0 auto}
+.${b}-caret{flex:0 0 auto;width:10px;color:#888;cursor:pointer;text-align:center}
+.${b}-fab{all:initial;position:fixed!important;z-index:2147483647!important;right:12px!important;
+  bottom:12px!important;width:44px!important;height:44px!important;box-sizing:border-box!important;
+  border-radius:50%!important;background:#0077ff!important;color:#fff!important;
+  font:600 16px/44px -apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif!important;
+  text-align:center;cursor:pointer;border:none;box-shadow:0 4px 12px rgba(0,0,0,.4);
+  touch-action:none;user-select:none;display:flex;align-items:center;justify-content:center}
+.${b}-fab:hover{background:#0066dd}
+.${b}-fab-badge{position:absolute;top:-4px;right:-4px;min-width:16px;height:16px;padding:0 4px;
+  border-radius:8px;background:#e64646;color:#fff;font-size:10px;line-height:16px;text-align:center;
+  font-weight:700;display:none}
+`.replace(/\n\s*/g,""),document.head.appendChild(e)}();let r=document.createElement("div");r.className=`${b}-root`,r.style.display="none";let i=document.createElement("button");i.className=`${b}-fab`,i.type="button",i.title="VK Bridge Log",i.textContent="\uD83E\uDEB5";let a=document.createElement("span");a.className=`${b}-fab-badge`,a.textContent="0",i.append(a);let d=document.createElement("div");d.className=`${b}-head`;let l=document.createElement("span");l.className=`${b}-title`,l.textContent="VK Bridge Log";let p=document.createElement("span");p.className=`${b}-count`,p.textContent="0";let s=document.createElement("input");s.className=`${b}-filter`,s.type="text",s.placeholder="filter…",s.value="";let c=document.createElement("button");c.className=`${b}-btn`,c.type="button",c.textContent="export";let u=document.createElement("button");u.className=`${b}-btn`,u.type="button";let f=document.createElement("button");f.className=`${b}-btn`,f.type="button",f.textContent="clear";let S=document.createElement("button");S.className=`${b}-btn`,S.type="button",S.textContent="\xd7";let A=document.createElement("button");A.className=`${b}-btn`,A.type="button",A.textContent="exec",A.title="Execute a method with custom params";let $=document.createElement("div");$.className=`${b}-exec`,$.style.display="none";let W=document.createElement("input");W.className=`${b}-exec-method`,W.type="text",W.placeholder="VKWebAppGetUserInfo",W.autocomplete="off",W.setAttribute("list",v);let V=document.createElement("datalist");V.id=v;let K=document.createElement("textarea");K.className=`${b}-exec-params`,K.placeholder='{"key": "value"}',K.rows=4,K.spellcheck=!1;let C=document.createElement("div");C.className=`${b}-exec-row`;let E=document.createElement("span");E.className=`${b}-exec-error`;let k=document.createElement("button");function N(e){E.textContent=e}function L(){let e=W.value.trim();if(!e)return void N("method is required");let n=function(e){let t,n=e.trim();if(""===n)return{ok:!0,value:{}};try{t=JSON.parse(n)}catch(e){return{ok:!1,error:e instanceof Error?e.message:"Invalid JSON"}}return"object"!=typeof t||null===t||Array.isArray(t)?{ok:!1,error:"Params must be a JSON object"}:{ok:!0,value:t}}(K.value);n.ok?(N(""),t?.(e,n.value)):N(n.error)}function I(e){"Enter"===e.key&&(e.metaKey||e.ctrlKey)&&(e.preventDefault(),L())}k.className=`${b}-btn`,k.type="button",k.textContent="send",C.append(E,k),$.append(W,V,K,C),A.addEventListener("click",function(){if("none"!==$.style.display){$.style.display="none";return}V.replaceChildren(...(function(e){let t=new Set;for(let n of e)n.method&&t.add(n.method);return[...t].sort()})(e.all()).map(e=>{let t=document.createElement("option");return t.value=e,t})),$.style.display="flex",W.focus()}),k.addEventListener("click",L),W.addEventListener("keydown",I),K.addEventListener("keydown",I),t?d.append(l,p,s,A,u,c,f,S):d.append(l,p,s,u,c,f,S);let M=document.createElement("div");M.className=`${b}-list`,r.append(d,$,M);let _=!1,z=!1,B=!1,P={expanded:new Set,prettyIds:new Set,newestFirst:!0,filterQuery:""},O=0;function q(n,o){return function(e,t,n,o,r,i){let a=document.createElement("div");a.className=i?`${b}-child-row`:`${b}-row`;let d=document.createElement("span");d.className=`${b}-dir ${b}-dir-${r.dir}`,d.textContent="out"===r.dir?"↑":"↓";let l=document.createElement("div");l.className=`${b}-body`;let p=document.createElement("div");p.className=`${b}-method`,p.textContent=r.method;let s=document.createElement("div");if(s.className=`${b}-meta`,s.textContent=h(r.ts)+(r.requestId?` \xb7 #${r.requestId}`:""),l.append(p,s),t.expanded.has(r.id)){let e=document.createElement("div");e.className=`${b}-data`,e.textContent=function(e,t){try{if(void 0===e.data)return"";return t?JSON.stringify(e.data,null,2):JSON.stringify(e.data)}catch{return String(e.data)}}(r,t.prettyIds.has(r.id)),l.appendChild(e)}l.addEventListener("click",()=>{t.expanded.has(r.id)?t.expanded.delete(r.id):t.expanded.add(r.id),o()});let c=document.createElement("button");if(c.className=`${b}-btn ${b}-copy`,c.type="button",c.textContent="pretty",c.addEventListener("click",e=>{e.stopPropagation(),t.prettyIds.has(r.id)?t.prettyIds.delete(r.id):(t.prettyIds.add(r.id),t.expanded.add(r.id)),o()}),a.append(d,l,c),"out"===r.dir&&n){let e=document.createElement("button");e.className=`${b}-btn ${b}-copy`,e.type="button",e.textContent="send",e.addEventListener("click",e=>{e.stopPropagation(),n(r.method,function(e){if(e&&"object"==typeof e){let{request_id:t,...n}=e;return n}return{}}(r.data))}),a.append(e)}let u=document.createElement("button");return u.className=`${b}-btn ${b}-copy`,u.type="button",u.textContent="copy",u.addEventListener("click",t=>{t.stopPropagation(),m(e.serialize([r]))}),a.append(u),a}(e,P,t,G,n,o)}function G(){var t;let n=e.all();p.textContent=String(n.length);let o=(t=O,Math.max(0,(n.length>0?n[n.length-1].id:0)-t));o>0?(a.textContent=String(o),a.style.display="block"):a.style.display="none";let r=P.filterQuery.trim().toLowerCase(),i=function(e){let t=new Map,n=[],o=[];for(let n of e)if(null!=n.requestId){let e=String(n.requestId),r=t.get(e);r||(r=[],t.set(e,r),o.push(e)),r.push(n)}else{let e=`__s_${n.id}`;t.set(e,[n]),o.push(e)}for(let e of o){let o=t.get(e);o&&n.push({key:o[0].id,items:o})}return n}(n.filter(e=>g(e)&&(!r||y(e,r))).slice(-200));if(P.newestFirst&&i.reverse(),M.replaceChildren(),0===i.length){let e=document.createElement("div");e.className=`${b}-empty`,e.textContent=P.filterQuery?"no matches":"no messages yet",M.appendChild(e);return}for(let t of i){let n=t.items.length>1,o=t.items[0];if(!n){M.appendChild(q(o,!1));continue}let r=document.createElement("div");r.className=`${b}-row`;let i=document.createElement("span");i.className=`${b}-caret`,i.textContent=P.expanded.has(t.key)?"▾":"▸";let a=document.createElement("div");a.className=`${b}-body`;let d=document.createElement("div");d.className=`${b}-method`,d.textContent=o.method;let l=document.createElement("div");l.className=`${b}-meta`;let p=o.requestId,s=t.items.map(e=>"out"===e.dir?"↑":"↓").join(" ");l.textContent=`${h(o.ts)} \xb7 #${p} \xb7 ${s}`,a.append(d,l);let c=document.createElement("button");c.className=`${b}-btn ${b}-copy`,c.type="button",c.textContent="copy",c.addEventListener("click",n=>{n.stopPropagation(),m(e.serialize(t.items))}),r.append(i,a,c);let u=()=>{P.expanded.has(t.key)?P.expanded.delete(t.key):P.expanded.add(t.key),G()};if(r.addEventListener("click",u),M.appendChild(r),P.expanded.has(t.key)){let e=document.createElement("div");for(let n of(e.className=`${b}-group-children`,t.items))e.appendChild(q(n,!0));M.appendChild(e)}}}function T(){u.textContent=P.newestFirst?"↓":"↑",u.title=P.newestFirst?"Newest first":"Oldest first"}function J(){if(!_){z=!0;return}r.style.display="flex",i.style.display="none";let t=e.all();O=t.length>0?t[t.length-1].id:0,a.style.display="none",G()}function R(){if(!_){z=!1;return}r.style.display="none",i.style.display="flex"}s.addEventListener("input",()=>{o&&clearTimeout(o),o=setTimeout(()=>{P.filterQuery=s.value,G()},150)}),f.addEventListener("click",()=>{P.expanded.clear(),e.clear()}),c.addEventListener("click",()=>{let t=P.filterQuery.trim().toLowerCase();m(e.serialize(e.all().filter(e=>g(e)&&(!t||y(e,t)))))}),u.addEventListener("click",()=>{P.newestFirst=!P.newestFirst,T(),G()}),T(),S.addEventListener("click",R);let F="vk-bridge-log-fab-pos",H=!1,D=0,j=0;function U(e,t){let n,o,r,a=(n=i.offsetWidth||44,o=i.offsetHeight||44,r=Math.max(0,window.innerWidth-n),{left:Math.min(Math.max(0,e),r),top:Math.min(Math.max(0,t),Math.max(0,window.innerHeight-o))});i.style.setProperty("left",`${a.left}px`,"important"),i.style.setProperty("top",`${a.top}px`,"important"),i.style.setProperty("right","auto","important"),i.style.setProperty("bottom","auto","important")}w(i,{threshold:5,onStart(e){let t=i.getBoundingClientRect();D=e.clientX-t.left,j=e.clientY-t.top},onMove(e){U(e.clientX-D,e.clientY-j)},onEnd(e){if(!e)return;H=!0;let t=i.getBoundingClientRect();try{localStorage.setItem(F,JSON.stringify({left:t.left,top:t.top}))}catch{}}}),i.addEventListener("click",()=>{if(H){H=!1;return}J()}),function(){try{let e=localStorage.getItem(F);if(!e)return;let t=JSON.parse(e);if("number"!=typeof t.left||"number"!=typeof t.top)return;U(t.left,t.top)}catch{}}();let Q=0,X=0;w(d,{onStart(e){let t=e.target;if(t===s||t?.closest("button"))return!1;let n=r.getBoundingClientRect();Q=window.innerWidth-n.right,X=window.innerHeight-n.bottom},onMove(e,t,n){let o=Math.max(0,Q-t),i=Math.max(0,X-n);r.style.right=`${o}px`,r.style.bottom=`${i}px`}});let Y=e.onChange(function(){n||(n=setTimeout(()=>{n=void 0,G()},50))});return G(),!function(e,t){if(t.body)return e();let n=Date.now(),o=!1,r=()=>{if(!o){if(t.body){o=!0,e();return}if(Date.now()-n>5e3){o=!0;return}setTimeout(r,50)}};"loading"===t.readyState&&t.addEventListener("DOMContentLoaded",r,{once:!0}),r()}(function(){!_&&!B&&document.body&&(_=!0,document.body.appendChild(r),document.body.appendChild(i),z&&J())},document),{show(){J()},hide(){R()},destroy(){B=!0,Y(),r.remove(),i.remove()}}}(n,(t,n)=>{Promise.resolve(e.send(t,n)).catch(()=>{})})}catch{o=null}"u">typeof window&&(window.__vkBridgeLog={list:()=>n.all(),filter:e=>n.filter(e),clear(){n.clear()},copy(e){let t=n.getById(e);if(!t)return null;let o=n.serialize([t]);return m(o),o},export(e){let t=e?n.filter(e):n.all(),o=n.serialize(t);return m(o),o},show(){o?.show()},hide(){o?.hide()}})}(e,r)}(S),window.vkBridge=window.vkConnect=S;var A=window;for(var $ in t)A[$]=t[$];t.__esModule&&Object.defineProperty(A,"__esModule",{value:!0})})();
+</script>
+<script>
+const voteWord=n=>{const a=n%10,b=n%100;return (a===1&&b!==11)?'голос':(a>=2&&a<=4&&(b<10||b>=20))?'голоса':'голосов';};
+const dailyIcon=r=>{const k=Object.keys(r)[0];return ({hints:'💡',undo:'↩️',tubes:'🧪'}[k]||'🎁')+r[k];};
+window.GAME_CFG={
+  id:'sort_v1', appId:'', interEvery:3, banner:true,
+  defaults:{level:1,total:0,inv:{hints:3,undo:5,tubes:1},streak:0,lastDay:0,mute:false,noAds:false},
+  invNames:{hints:'💡',undo:'↩️',tubes:'🧪'}, invTitle:{hints:'Закончились подсказки',undo:'Закончились отмены',tubes:'Нет запасных пробирок'},
+  products:[
+   {id:'hints10',title:'💡 10 подсказок',desc:'Решатель покажет верный ход',votes:6,give:{hints:10}},
+   {id:'tubes5',title:'🧪 5 пробирок',desc:'Лишняя пустая пробирка в любой момент',votes:6,give:{tubes:5}},
+   {id:'bundle',title:'🎁 Большой набор',desc:'20 подсказок, 20 отмен, 8 пробирок',votes:15,give:{hints:20,undo:20,tubes:8}},
+   {id:'noads',title:'🚫 Без рекламы',desc:'Отключает баннеры и межстраничную рекламу',votes:30,noAds:true}
+  ],
+  daily:[{hints:1},{tubes:1},{undo:3},{hints:2},{tubes:2},{undo:5},{hints:4,tubes:2}],
+  voteWord,dailyIcon};</script>
+<script>'use strict';
+(function () {
+  const CFG = window.GAME_CFG;
+  const $ = (s, r) => (r || document).querySelector(s);
+  const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+  const clone = o => JSON.parse(JSON.stringify(o));
+  const today = () => { const d = new Date(); return d.getFullYear() * 10000 + (d.getMonth() + 1) * 100 + d.getDate(); };
+  const dayIndex = () => Math.floor((Date.now() - new Date().getTimezoneOffset() * 60000) / 86400000);
+
+  function loadScript(src, ms) {
+    return new Promise((res, rej) => {
+      const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = () => rej(new Error('load'));
+      document.head.appendChild(s); setTimeout(() => rej(new Error('timeout')), ms || 4000);
+    });
+  }
+
+  // ================= Platform (VK Bridge с демо-режимом вне ВКонтакте) =================
+  const Platform = {
+    inVK: false, bridge: null, appId: null,
+    async init() {
+      const q = new URLSearchParams(location.search);
+      this.appId = q.get('vk_app_id');
+      if (q.has('vk_app_id') || q.has('vk_user_id')) {
+        try {
+          if (!window.vkBridge) await loadScript('https://unpkg.com/@vkontakte/vk-bridge/dist/browser.min.js', 4000);
+          this.bridge = window.vkBridge; await this.bridge.send('VKWebAppInit'); this.inVK = true;
+        } catch (e) { this.bridge = null; this.inVK = false; }
+      }
+    },
+    async share(text) {
+      if (this.bridge) {
+        try { await this.bridge.send('VKWebAppShare', { link: 'https://vk.com/app' + (this.appId || CFG.appId || '') }); return; } catch (e) {}
+      }
+      try { if (navigator.share) { await navigator.share({ text, url: location.href }); return; } } catch (e) {}
+      try { await navigator.clipboard.writeText(text + ' ' + location.href); UI.toast('Ссылка скопирована'); } catch (e) { UI.toast('Поделиться можно только внутри ВКонтакте'); }
+    },
+    haptic(kind) { if (this.bridge) this.bridge.send('VKWebAppTapticNotificationOccurred', { type: kind || 'success' }).catch(() => {}); else try { navigator.vibrate && navigator.vibrate(kind === 'error' ? 60 : 15); } catch (e) {} }
+  };
+
+  // ================= Save =================
+  const Save = {
+    data: null, _t: null,
+    async load() {
+      let raw = null;
+      try { if (Platform.bridge) { const r = await Platform.bridge.send('VKWebAppStorageGet', { keys: [CFG.id] }); const k = r.keys && r.keys[0]; if (k && k.value) raw = k.value; } } catch (e) {}
+      if (!raw) { try { raw = localStorage.getItem(CFG.id); } catch (e) {} }
+      let d = {}; try { d = raw ? JSON.parse(raw) : {}; } catch (e) { d = {}; }
+      this.data = Object.assign(clone(CFG.defaults), d);
+      this.data.inv = Object.assign({}, CFG.defaults.inv, d.inv || {});
+    },
+    commit() { clearTimeout(this._t); this._t = setTimeout(() => this.flush(), 300); },
+    flush() {
+      const s = JSON.stringify(this.data);
+      try { localStorage.setItem(CFG.id, s); } catch (e) {}
+      if (Platform.bridge) Platform.bridge.send('VKWebAppStorageSet', { key: CFG.id, value: s }).catch(() => {});
+    }
+  };
+  document.addEventListener('visibilitychange', () => { if (document.hidden && Save.data) Save.flush(); Snd.suspend(document.hidden); });
+
+  // ================= Sound =================
+  const Snd = {
+    ctx: null,
+    _c() { if (!this.ctx) { try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} } if (this.ctx && this.ctx.state === 'suspended') this.ctx.resume().catch(() => {}); return this.ctx; },
+    suspend(h) { if (this.ctx) (h ? this.ctx.suspend() : this.ctx.resume()).catch(() => {}); },
+    tone(f, d, type, vol, when) {
+      if (Save.data && Save.data.mute) return; const c = this._c(); if (!c) return;
+      const t0 = c.currentTime + (when || 0); const o = c.createOscillator(), g = c.createGain();
+      o.type = type || 'sine'; o.frequency.setValueAtTime(f, t0); g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(vol || 0.12, t0 + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0 + d);
+      o.connect(g); g.connect(c.destination); o.start(t0); o.stop(t0 + d + 0.02);
+    },
+    play(k) {
+      if (k === 'tap') this.tone(520, 0.08, 'triangle', 0.1);
+      else if (k === 'out') { this.tone(440, 0.09, 'triangle', 0.1); this.tone(660, 0.12, 'triangle', 0.1, 0.06); }
+      else if (k === 'bad') { this.tone(160, 0.22, 'sawtooth', 0.12); }
+      else if (k === 'pour') { this.tone(600, 0.07, 'sine', 0.09); this.tone(760, 0.07, 'sine', 0.08, 0.05); }
+      else if (k === 'win') { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.22, 'triangle', 0.13, i * 0.1)); }
+      else if (k === 'lose') { [330, 262, 196].forEach((f, i) => this.tone(f, 0.25, 'sawtooth', 0.1, i * 0.14)); }
+    }
+  };
+
+  // ================= UI =================
+  const UI = {
+    root: null, toastEl: null, closeFn: null,
+    init() { this.root = $('#modalRoot'); this.toastEl = $('#toast'); },
+    toast(t) { const e = this.toastEl; e.textContent = t; e.classList.add('show'); clearTimeout(this._tt); this._tt = setTimeout(() => e.classList.remove('show'), 2200); },
+    modal(o) {
+      this.close(true);
+      const m = el('div', 'modal');
+      if (o.title) m.appendChild(el('h2', '', o.title));
+      if (o.html) { const d = el('div'); d.innerHTML = o.html; m.appendChild(d); }
+      (o.buttons || []).forEach(b => {
+        const btn = el('button', 'btn ' + (b.cls || ''), b.text);
+        btn.addEventListener('click', async () => { if (btn.disabled) return; if (!b.keep) this.close(true); if (b.onClick) await b.onClick(btn); });
+        m.appendChild(btn); b._el = btn;
+      });
+      this.root.innerHTML = ''; this.root.appendChild(m); this.root.classList.add('show');
+      this.closeFn = o.onClose || null; this.current = m; return m;
+    },
+    close(silent) { this.root.classList.remove('show'); this.root.innerHTML = ''; const f = this.closeFn; this.closeFn = null; this.current = null; if (f && !silent) f(); },
+    isOpen() { return this.root.classList.contains('show'); },
+    mockAd(title, rewarded) {
+      return new Promise(res => {
+        let left = 3, done = false;
+        const m = this.modal({
+          title: title, html: '<div class="ad">📺</div><p>Здесь будет рекламный ролик ВКонтакте. Это демо-режим вне ВК.</p><div class="bar"><i></i></div>',
+          buttons: [{ text: rewarded ? 'Закрыть (без награды)' : 'Закрыть', cls: 'ghost', onClick: () => { if (!done) { done = true; clearInterval(iv); res(false); } } }]
+        });
+        const bar = m.querySelector('.bar i'); const t0 = Date.now();
+        const iv = setInterval(() => {
+          const p = Math.min(1, (Date.now() - t0) / 3000); bar.style.width = (p * 100) + '%';
+          if (p >= 1 && !done) { done = true; clearInterval(iv); this.close(true); res(true); }
+        }, 80);
+      });
+    },
+    tool(parent, o) {
+      const b = el('button', 'tool', '<span class="ic">' + o.icon + '</span><span class="lb">' + o.label + '</span><span class="bd"></span>');
+      b.addEventListener('click', o.onClick); parent.appendChild(b);
+      const bd = b.querySelector('.bd');
+      b.setCount = (n) => { if (n === null) { bd.style.display = 'none'; return; } bd.style.display = ''; if (n > 0) { bd.textContent = n; bd.classList.remove('plus'); } else { bd.textContent = '+'; bd.classList.add('plus'); } };
+      b.setCount(o.count == null ? null : o.count); return b;
+    }
+  };
+
+  // ================= Ads =================
+  const Ads = {
+    lastInter: Date.now() - 45000, levelsSince: 0,
+    async rewarded() {
+      if (Platform.bridge) {
+        try {
+          const c = await Platform.bridge.send('VKWebAppCheckNativeAds', { ad_format: 'reward' });
+          if (!c.result) { UI.toast('Сейчас нет доступной рекламы, попробуй позже'); return false; }
+          const r = await Platform.bridge.send('VKWebAppShowNativeAds', { ad_format: 'reward' });
+          return !!r.result;
+        } catch (e) { UI.toast('Реклама недоступна, попробуй позже'); return false; }
+      }
+      return UI.mockAd('Реклама за награду (демо)', true);
+    },
+    // Межстраничная: не чаще раза в 90 секунд и не чаще чем раз в 3 пройденных уровня; не показывается при купленном отключении рекламы
+    async maybeInterstitial() {
+      this.levelsSince++;
+      if (Save.data.noAds) return;
+      if (this.levelsSince < CFG.interEvery || Date.now() - this.lastInter < 90000) return;
+      this.levelsSince = 0; this.lastInter = Date.now();
+      if (Platform.bridge) { try { await Platform.bridge.send('VKWebAppShowNativeAds', { ad_format: 'interstitial' }); } catch (e) {} }
+      else await UI.mockAd('Межстраничная реклама (демо)', false);
+    },
+    async banner() {
+      if (!Platform.bridge || Save.data.noAds || !CFG.banner) return;
+      try { const r = await Platform.bridge.send('VKWebAppShowBannerAd', { banner_location: 'bottom' }); if (r.result) $('#app').classList.add('banner'); } catch (e) {}
+    },
+    hideBanner() { if (Platform.bridge) Platform.bridge.send('VKWebAppHideBannerAd').catch(() => {}); $('#app').classList.remove('banner'); }
+  };
+
+  // ================= Инвентарь, магазин, ежедневная награда =================
+  const NAMES = CFG.invNames;
+  const Inv = {
+    get(k) { return Save.data.inv[k] || 0; },
+    add(k, n) { Save.data.inv[k] = this.get(k) + n; Save.commit(); Core.onInv && Core.onInv(); },
+    spend(k) { if (this.get(k) <= 0) return false; Save.data.inv[k]--; Save.commit(); Core.onInv && Core.onInv(); return true; },
+    giveText(g) { return Object.keys(g).map(k => '+' + g[k] + ' ' + NAMES[k]).join(', '); }
+  };
+
+  const Shop = {
+    open() {
+      const html = CFG.products.map(p => {
+        const done = p.noAds && Save.data.noAds;
+        return '<div class="shop-item"><div class="t">' + p.title + '<small>' + p.desc + '</small></div><button class="b ' + (done ? 'done' : '') + '" data-id="' + p.id + '">' + (done ? 'Куплено' : p.votes + ' ' + CFG.voteWord(p.votes)) + '</button></div>';
+      }).join('');
+      const m = UI.modal({ title: 'Магазин', html: html, buttons: [{ text: 'Закрыть', cls: 'ghost' }] });
+      m.querySelectorAll('.shop-item .b').forEach(b => b.addEventListener('click', () => {
+        const p = CFG.products.find(x => x.id === b.dataset.id); if (p.noAds && Save.data.noAds) return; Shop.buy(p).then(() => Shop.open());
+      }));
+    },
+    async buy(p) {
+      let ok = false;
+      if (Platform.bridge) {
+        // ВНИМАНИЕ: для боевых платежей в ВК нужен сервер, который отвечает на get_item / order_status_change
+        try { const r = await Platform.bridge.send('VKWebAppShowOrderBox', { type: 'item', item: p.id }); ok = !!(r && (r.success || r.status === 'success')); } catch (e) { ok = false; }
+      } else {
+        ok = await new Promise(res => UI.modal({
+          title: 'Демо-покупка', html: '<p>' + p.title + ' за ' + p.votes + ' ' + CFG.voteWord(p.votes) + '.<br>Вне ВКонтакте оплата имитируется.</p>',
+          buttons: [{ text: 'Купить (демо)', onClick: () => res(true) }, { text: 'Отмена', cls: 'ghost', onClick: () => res(false) }]
+        }));
+      }
+      if (!ok) return false;
+      if (p.noAds) { Save.data.noAds = true; Ads.hideBanner(); }
+      if (p.give) Object.keys(p.give).forEach(k => Inv.add(k, p.give[k]));
+      Save.commit(); UI.toast('Спасибо! ' + (p.give ? Inv.giveText(p.give) : 'Реклама отключена')); return true;
+    },
+    // Предложение «получить за рекламу» для конкретного расходника
+    async offer(kind, give) {
+      return new Promise(res => UI.modal({
+        title: (CFG.invTitle && CFG.invTitle[kind]) || 'Нужна помощь?',
+        html: '<p>Посмотри короткую рекламу и получи ' + Inv.giveText(give) + '.</p>',
+        buttons: [
+          { text: '📺 Смотреть рекламу <small>' + Inv.giveText(give) + '</small>', cls: 'alt', onClick: async () => { const ok = await Ads.rewarded(); if (ok) { Object.keys(give).forEach(k => Inv.add(k, give[k])); UI.toast(Inv.giveText(give)); } res(ok); } },
+          { text: '🛒 В магазин', cls: '', onClick: () => { res(false); Shop.open(); } },
+          { text: 'Не сейчас', cls: 'ghost', onClick: () => res(false) }
+        ], onClose: () => res(false)
+      }));
+    }
+  };
+
+  const Daily = {
+    check(done) {
+      const fin = () => { if (done) { const f = done; done = null; f(); } };
+      const d = Save.data, t = dayIndex();
+      if (d.lastDay === t) { fin(); return; }
+      if (d.lastDay === t - 1) d.streak = ((d.streak || 0) % 7) + 1; else d.streak = 1;
+      const reward = CFG.daily[d.streak - 1];
+      let h = '<p>Заходи каждый день — награды растут!</p><div class="days">';
+      CFG.daily.forEach((r, i) => { h += '<div class="day ' + (i + 1 === d.streak ? 'cur' : (i + 1 < d.streak ? 'past' : '')) + '">' + (i + 1) + '<b>' + CFG.dailyIcon(r) + '</b></div>'; });
+      h += '</div>';
+      UI.modal({
+        title: '🎁 Ежедневная награда', html: h, buttons: [
+          { text: 'Забрать ' + Inv.giveText(reward), onClick: () => { Object.keys(reward).forEach(k => Inv.add(k, reward[k])); d.lastDay = t; Save.commit(); fin(); } },
+          { text: '📺 Забрать x2 за рекламу', cls: 'alt', onClick: async () => { const ok = await Ads.rewarded(); const m = ok ? 2 : 1; Object.keys(reward).forEach(k => Inv.add(k, reward[k] * m)); d.lastDay = t; Save.commit(); UI.toast(Inv.giveText(reward) + (ok ? ' (x2)' : '')); fin(); } }
+        ], onClose: () => { d.lastDay = t; Save.commit(); fin(); }
+      });
+    }
+  };
+
+  const Core = { CFG, Save, Platform, Snd, UI, Ads, Inv, Shop, Daily, el, $, clone, onInv: null };
+  window.Core = Core;
+
+  Core.start = async function (init) {
+    UI.init();
+    await Platform.init(); await Save.load();
+    const sb = $('#btnSound'); const upd = () => { sb.textContent = Save.data.mute ? '🔇' : '🔊'; };
+    sb.addEventListener('click', () => { Save.data.mute = !Save.data.mute; Save.commit(); upd(); Snd.play('tap'); }); upd();
+    $('#btnShop').addEventListener('click', () => { Snd.play('tap'); Shop.open(); });
+    window.addEventListener('pagehide', () => Save.flush());
+    await init();
+    Ads.banner();
+    Daily.check(() => { if (Core.afterDaily) Core.afterDaily(); });
+  };
+})();
+</script>
+<script>'use strict';
+(function () {
+  const { Save, UI, Snd, Ads, Inv, Shop, Platform, el, $ } = window.Core;
+  const stage = $('#stage'); const board = el('div'); board.id = 'board'; stage.appendChild(board);
+  const PAL = ['#ef4444', '#3b82f6', '#22c55e', '#f59e0b', '#a855f7', '#06b6d4', '#ec4899', '#84cc16', '#f97316', '#6366f1', '#14b8a6', '#a16207'];
+  const SYM = ['●', '▲', '■', '★', '♥', '◆', '✚', '☾', '☀', '✿', '♣', '♠'];
+  const dark = (hex, k) => { const n = parseInt(hex.slice(1), 16); const r = (n >> 16) & 255, g = (n >> 8) & 255, b = n & 255; return 'rgb(' + Math.round(r * k) + ',' + Math.round(g * k) + ',' + Math.round(b * k) + ')'; };
+
+  function mulberry32(a) { return function () { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+
+  // ---------------- правила ----------------
+  const topOf = t => t[t.length - 1];
+  function runLen(t) { if (!t.length) return 0; const c = topOf(t); let k = 0; for (let i = t.length - 1; i >= 0 && t[i] === c; i--) k++; return k; }
+  function canMove(tubes, cap, i, j) { if (i === j) return false; const a = tubes[i], b = tubes[j]; if (!a.length || b.length >= cap) return false; return !b.length || topOf(b) === topOf(a); }
+  function isDone(t, cap) { return t.length === cap && t.every(c => c === t[0]); }
+  function solved(tubes, cap) { return tubes.every(t => t.length === 0 || isDone(t, cap)); }
+  function applyMove(tubes, cap, i, j) {
+    const a = tubes[i], b = tubes[j]; const n = Math.min(runLen(a), cap - b.length); const c = topOf(a);
+    for (let k = 0; k < n; k++) { a.pop(); b.push(c); } return n;
+  }
+
+  // ---------------- решатель (DFS с отсечением по повторам) ----------------
+  function solve(start, cap, budget) {
+    const seen = new Set(); let nodes = 0; const path = [];
+    const canon = t => t.map(x => x.map(c => String.fromCharCode(65 + c)).join('')).sort().join('|');
+    function moves(t) {
+      const ms = []; let emptyUsed = false;
+      for (let i = 0; i < t.length; i++) {
+        const a = t[i]; if (!a.length || isDone(a, cap)) continue; const uni = a.every(c => c === a[0]);
+        emptyUsed = false;
+        for (let j = 0; j < t.length; j++) {
+          if (!canMove(t, cap, i, j)) continue; const b = t[j];
+          if (!b.length) { if (uni) continue; if (emptyUsed) continue; emptyUsed = true; }
+          const n = Math.min(runLen(a), cap - b.length);
+          let sc = b.length ? 100 : 0; if (b.length && b.length + n === cap && b.every(c => c === b[0])) sc += 50; if (n === a.length) sc += 20; sc += n;
+          ms.push([sc, i, j]);
+        }
+      }
+      ms.sort((x, y) => y[0] - x[0]); return ms;
+    }
+    function dfs(t) {
+      if (solved(t, cap)) return true; if (++nodes > budget) return false;
+      const k = canon(t); if (seen.has(k)) return false; seen.add(k);
+      for (const m of moves(t)) {
+        const t2 = t.map(x => x.slice()); applyMove(t2, cap, m[1], m[2]); path.push([m[1], m[2]]);
+        if (dfs(t2)) return true; path.pop(); if (nodes > budget) return false;
+      }
+      return false;
+    }
+    const ok = dfs(start.map(x => x.slice())); return ok ? path : null;
+  }
+
+  function params(n) { return { colors: Math.min(3 + Math.floor((n - 1) / 2), 12), cap: n >= 60 ? 6 : n >= 30 ? 5 : 4, hidden: n >= 10 && n % 5 === 0, hard: n >= 30 && n % 4 === 0 }; }
+  function tryGen(n, P, empties, attempts) {
+    for (let attempt = 0; attempt < attempts; attempt++) {
+      const rnd = mulberry32(n * 9973 + attempt * 7717 + 3 + empties * 101); const balls = [];
+      for (let c = 0; c < P.colors; c++) for (let k = 0; k < P.cap; k++) balls.push(c);
+      for (let i = balls.length - 1; i > 0; i--) { const j = (rnd() * (i + 1)) | 0; [balls[i], balls[j]] = [balls[j], balls[i]]; }
+      const tubes = []; for (let i = 0; i < P.colors; i++) tubes.push(balls.slice(i * P.cap, (i + 1) * P.cap));
+      for (let e = 0; e < empties; e++) tubes.push([]);
+      if (n > 2 && tubes.some(t => t.length && isDone(t, P.cap))) continue;
+      if (solve(tubes, P.cap, 60000)) return { tubes, cap: P.cap, hidden: P.hidden };
+    }
+    return null;
+  }
+  function generate(n) {
+    const P = params(n); let r = null;
+    if (P.hard) r = tryGen(n, P, 1, 25);   // сложный уровень: одна пустая пробирка (если решаем)
+    if (!r) r = tryGen(n, P, 2, 60);
+    if (!r) { r = tryGen(n, P, 3, 60); }
+    return r;
+  }
+
+  // ---------------- состояние ----------------
+  let S = null, busy = false, tubeEls = [];
+  const lvlEl = $('#lvl'), hud = $('#hud'), tip = $('#tip'); let btnHint, btnUndo, btnTube;
+
+  function snapshot() { return { tubes: S.tubes.map(t => t.slice()), reveal: S.reveal.map(t => t.slice()) }; }
+  function markReveal() { S.tubes.forEach((t, i) => { if (t.length) S.reveal[i][t.length - 1] = true; }); }
+
+  function startLevel(n) {
+    const g = generate(n);
+    S = { n, cap: g.cap, hidden: g.hidden, tubes: g.tubes.map(t => t.slice()), reveal: g.tubes.map(t => t.map(() => !g.hidden)), history: [], sel: -1, moves: 0, extra: 0, hintTo: -1, ended: false, hide: {} };
+    markReveal(); S.initial = snapshot(); busy = false;
+    lvlEl.textContent = 'Уровень ' + n; hud.textContent = S.hidden ? '❓ Загадочный уровень' : ''; setMoves();
+    tip.textContent = n === 1 ? 'Нажми на пробирку, потом на другую — шарики перельются, если цвет сверху совпадает' : n === 2 ? 'Соберите по одному цвету в каждой пробирке. Пустые пробирки — ваши помощники' : n === 3 ? 'Застрял? Кнопка 💡 покажет верный ход' : S.hidden ? 'Цвета под верхним шариком скрыты — они откроются, когда окажутся сверху' : '';
+    updateTools(); layout(); render();
+  }
+  function setMoves() { if (S && !S.hidden) hud.textContent = S.moves ? 'Ходов: ' + S.moves : ''; else if (S) hud.textContent = '❓ Загадочный уровень · ходов: ' + S.moves; }
+  function updateTools() { if (!btnHint) return; btnHint.setCount(Inv.get('hints')); btnUndo.setCount(Inv.get('undo')); btnTube.setCount(Inv.get('tubes')); }
+  window.Core.onInv = updateTools;
+
+  // ---------------- отрисовка ----------------
+  function layout() {
+    if (!S) return; const W = stage.clientWidth, H = stage.clientHeight; if (!W || !H) return; const T = S.tubes.length; const gx = 12, gy = 22;
+    let best = null;
+    for (let rows = 1; rows <= 4; rows++) {
+      const per = Math.ceil(T / rows); const tw = Math.min(70, (W - 28 - (per - 1) * gx) / per); const bsW = tw - 14;
+      const thAvail = (H - 20 - (rows - 1) * gy) / rows; const bsH = (thAvail - 16) / S.cap - 4; const bs = Math.min(bsW, bsH, 46);
+      if (!best || bs > best.bs) best = { bs, rows, per };
+    }
+    const bs = Math.max(16, Math.floor(best.bs)); const tw = bs + 14; const th = S.cap * (bs + 4) + 16;
+    board.style.setProperty('--bs', bs + 'px'); board.style.setProperty('--tw', tw + 'px'); board.style.setProperty('--th', th + 'px');
+    board.style.setProperty('--gx', gx + 'px'); board.style.setProperty('--gy', gy + 'px');
+    board.style.maxWidth = (best.per * (tw + gx) + 24) + 'px'; board.style.margin = '0 auto';
+  }
+  function render() {
+    board.innerHTML = ''; tubeEls = [];
+    let runN = 0; if (S.sel >= 0) runN = runLen(S.tubes[S.sel]);
+    S.tubes.forEach((t, i) => {
+      const te = el('div', 'tube' + (S.sel === i ? ' sel' : '') + (t.length && isDone(t, S.cap) ? ' done' : '') + (S.hintTo === i ? ' hintTo' : '')); te.dataset.i = i;
+      t.forEach((c, k) => {
+        const vis = S.reveal[i][k] || k === t.length - 1; const b = el('div', 'ball' + (vis ? '' : ' hid') + (S.sel === i && k >= t.length - runN ? ' run' : ''), vis ? SYM[c] : '?');
+        if (vis) { b.style.setProperty('--c', PAL[c]); b.style.setProperty('--c2', dark(PAL[c], 0.72)); b.dataset.c = c; }
+        if (S.hide[i] && k >= t.length - S.hide[i]) b.style.visibility = 'hidden';
+        te.appendChild(b);
+      });
+      board.appendChild(te); tubeEls.push(te);
+    });
+  }
+  board.addEventListener('pointerdown', e => { const te = e.target.closest('.tube'); if (!te || busy || !S || S.ended || UI.isOpen()) return; e.preventDefault(); tapTube(+te.dataset.i); });
+
+  // ---------------- ход ----------------
+  function tapTube(i) {
+    S.hintTo = -1; const t = S.tubes[i];
+    if (S.sel === -1) { if (!t.length) return; S.sel = i; Snd.play('tap'); render(); return; }
+    if (S.sel === i) { S.sel = -1; render(); return; }
+    if (canMove(S.tubes, S.cap, S.sel, i)) { pour(S.sel, i); return; }
+    // нельзя перелить: если нажали на непустую — переключаем выбор, иначе трясём
+    if (t.length) { S.sel = i; Snd.play('tap'); render(); } else { shake(i); }
+  }
+  function shake(i) { const e = tubeEls[i]; if (!e) return; Snd.play('bad'); e.classList.remove('shake'); void e.offsetWidth; e.classList.add('shake'); }
+
+  async function pour(i, j) {
+    busy = true; S.history.push(snapshot());
+    const srcEl = tubeEls[i], dstEl = tubeEls[j]; const src = S.tubes[i], dst = S.tubes[j];
+    const n = Math.min(runLen(src), S.cap - dst.length); const oldLen = dst.length;
+    const sBalls = [...srcEl.querySelectorAll('.ball')].slice(-n).reverse();
+    const sRects = sBalls.map(b => b.getBoundingClientRect()); const sTube = srcEl.getBoundingClientRect(), dTube = dstEl.getBoundingClientRect();
+    const cIdx = topOf(src);
+    applyMove(S.tubes, S.cap, i, j);
+    for (let k = 0; k < n; k++) { S.reveal[i].pop(); } for (let k = 0; k < n; k++) S.reveal[j].push(true);
+    S.moves++; S.sel = -1; markReveal(); S.hide = {}; S.hide[j] = n; setMoves(); Snd.play('pour');
+    render();
+    const dBalls = [...tubeEls[j].querySelectorAll('.ball')].slice(oldLen, oldLen + n); // снизу вверх
+    const bs = parseFloat(getComputedStyle(board).getPropertyValue('--bs')) || sRects[0].width;
+    const anims = [];
+    sRects.forEach((sr, k) => {
+      const target = dBalls[k]; if (!target) return; const dr = target.getBoundingClientRect();
+      const c = el('div', 'ball fly', SYM[cIdx]); c.style.setProperty('--c', PAL[cIdx]); c.style.setProperty('--c2', dark(PAL[cIdx], .72));
+      c.style.left = sr.left + 'px'; c.style.top = sr.top + 'px'; c.style.width = sr.width + 'px'; c.style.height = sr.height + 'px'; document.body.appendChild(c);
+      const dx = dr.left - sr.left, dy = dr.top - sr.top; const up = Math.min(Math.min(sTube.top, dTube.top) - sr.height * 1.15 - sr.top, 0);
+      if (c.animate) {
+        const an = c.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(0px,' + up + 'px)', offset: 0.28 }, { transform: 'translate(' + dx + 'px,' + up + 'px)', offset: 0.64 }, { transform: 'translate(' + dx + 'px,' + dy + 'px)' }],
+          { duration: 380, delay: k * 70, easing: 'ease-in-out', fill: 'both' });
+        anims.push(an.finished.catch(() => {}).then(() => c.remove()));
+      } else { c.remove(); }
+    });
+    await Promise.all(anims); S.hide = {}; busy = false; render(); afterMove();
+  }
+  function afterMove() {
+    if (solved(S.tubes, S.cap)) { S.ended = true; setTimeout(() => { const r = S; if (S === r) showWin(); }, 250); return; }
+    let any = false; for (let i = 0; i < S.tubes.length && !any; i++) for (let j = 0; j < S.tubes.length; j++) if (canMove(S.tubes, S.cap, i, j)) { any = true; break; }
+    if (!any) setTimeout(showStuck, 350);
+  }
+
+  function restoreSnap(sn) { S.tubes = sn.tubes.map(t => t.slice()); S.reveal = sn.reveal.map(t => t.slice()); S.sel = -1; S.hintTo = -1; S.hide = {}; layout(); render(); }
+  function doUndo() {
+    if (!S || S.ended || busy || UI.isOpen()) return; Snd.play('tap');
+    if (!S.history.length) { UI.toast('Пока нечего отменять'); return; }
+    const act = () => { restoreSnap(S.history.pop()); S.moves = Math.max(0, S.moves - 1); setMoves(); };
+    if (Inv.spend('undo')) act(); else Shop.offer('undo', { undo: 5 }).then(ok => { if (ok && Inv.spend('undo') && S.history.length) act(); });
+  }
+  function doHint() {
+    if (!S || S.ended || busy || UI.isOpen()) return; Snd.play('tap');
+    const act = () => {
+      let path = solve(S.tubes, S.cap, 80000), m = path && path[0];
+      if (!m) { // запасной вариант: любой осмысленный ход
+        outer: for (let i = 0; i < S.tubes.length; i++) for (let j = 0; j < S.tubes.length; j++) { if (canMove(S.tubes, S.cap, i, j) && !(S.tubes[j].length === 0 && S.tubes[i].every(c => c === S.tubes[i][0]))) { m = [i, j]; break outer; } }
+      }
+      if (!m) { UI.toast('Ходов не осталось — отмени ход или добавь пробирку'); Inv.add('hints', 1); return; }
+      S.sel = m[0]; S.hintTo = m[1]; render(); UI.toast('Перелей из подсвеченной в жёлтую');
+    };
+    if (Inv.spend('hints')) act(); else Shop.offer('hints', { hints: 3 }).then(ok => { if (ok && Inv.spend('hints')) act(); });
+  }
+  function doTube() {
+    if (!S || S.ended || busy || UI.isOpen()) return; Snd.play('tap');
+    if (S.extra >= 2) { UI.toast('На уровне можно добавить не больше 2 пробирок'); return; }
+    const act = () => { S.tubes.push([]); S.reveal.push([]); S.history.forEach(h => { h.tubes.push([]); h.reveal.push([]); }); S.initial.tubes.push([]); S.initial.reveal.push([]); S.extra++; layout(); render(); };
+    if (Inv.spend('tubes')) act(); else Shop.offer('tubes', { tubes: 1 }).then(ok => { if (ok && Inv.spend('tubes')) act(); });
+  }
+  function doRestart() { if (!S || busy || UI.isOpen()) return; Snd.play('tap'); S.tubes = S.initial.tubes.map(t => t.slice()); S.reveal = S.initial.reveal.map(t => t.slice()); S.history = []; S.moves = 0; S.sel = -1; S.hintTo = -1; S.ended = false; setMoves(); layout(); render(); }
+
+  // ---------------- победа / тупик ----------------
+  function showWin() {
+    const d = Save.data, n = S.n; if (n >= d.level) d.level = n + 1; d.total = Math.max(d.total || 0, n); Save.commit();
+    let bonus = null; if (n % 5 === 0) { bonus = { hints: 1, tubes: 1 }; Object.keys(bonus).forEach(k => Inv.add(k, bonus[k])); }
+    Snd.play('win'); Platform.haptic('success'); let got = false; const moves = S.moves;
+    UI.modal({
+      title: 'Уровень ' + n + ' пройден!', html: '<div class="stars">🎉</div><p>Ходов: ' + moves + '.' + (bonus ? '<br>🎁 Бонус за каждые 5 уровней: ' + Inv.giveText(bonus) : '') + '</p>',
+      buttons: [
+        { text: 'Дальше ▶', onClick: async () => { await Ads.maybeInterstitial(); startLevel(d.level); } },
+        { text: '📺 +2 подсказки за рекламу', cls: 'alt', keep: true, onClick: async (b) => { if (got) return; const ok = await Ads.rewarded(); if (ok) { got = true; Inv.add('hints', 2); b.disabled = true; b.textContent = 'Получено ✔'; } } },
+        { text: 'Поделиться', cls: 'ghost', keep: true, onClick: () => Platform.share('Я прошёл уровень ' + n + ' в игре «Цветная сортировка»!') }
+      ]
+    });
+  }
+  function showStuck() {
+    if (!S || S.ended) return; Snd.play('lose');
+    UI.modal({
+      title: 'Ходов не осталось', html: '<p>Все пробирки заблокированы. Отмени последний ход или добавь пустую пробирку.</p>',
+      buttons: [
+        { text: '↩️ Отменить ход', onClick: () => doUndoFree() },
+        { text: '🧪 Добавить пробирку', cls: 'alt', onClick: () => doTubeStuck() },
+        { text: 'Заново', cls: 'ghost', onClick: () => doRestart() }
+      ]
+    });
+  }
+  function doUndoFree() { if (S.history.length) { restoreSnap(S.history.pop()); S.moves = Math.max(0, S.moves - 1); setMoves(); } }
+  async function doTubeStuck() {
+    if (S.extra >= 2) { UI.toast('Лимит пробирок на уровне исчерпан'); doUndoFree(); return; }
+    const free = Inv.get('tubes') > 0 ? Inv.spend('tubes') : await Ads.rewarded();
+    if (free) { S.tubes.push([]); S.reveal.push([]); S.history.forEach(h => { h.tubes.push([]); h.reveal.push([]); }); S.initial.tubes.push([]); S.initial.reveal.push([]); S.extra++; layout(); render(); } else showStuck();
+  }
+
+  window.addEventListener('resize', () => { layout(); });
+  window.addEventListener('orientationchange', () => setTimeout(layout, 200));
+  if (window.ResizeObserver) new ResizeObserver(() => { layout(); }).observe(stage);
+  window.Core.start(async () => {
+    const tools = $('#tools');
+    btnHint = UI.tool(tools, { icon: '💡', label: 'Подсказка', count: 0, onClick: doHint });
+    btnUndo = UI.tool(tools, { icon: '↩️', label: 'Отмена', count: 0, onClick: doUndo });
+    btnTube = UI.tool(tools, { icon: '🧪', label: 'Пробирка', count: 0, onClick: doTube });
+    UI.tool(tools, { icon: '🔄', label: 'Заново', onClick: doRestart });
+    startLevel(Math.max(1, Save.data.level));
+    window.__game = { get S() { return S; }, afterMove, tapTube, startLevel, generate, solve, canMove, solved, params, applyMove };
+  });
+})();
+</script>
+</body></html>
